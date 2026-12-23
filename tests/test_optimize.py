@@ -135,7 +135,7 @@ def test_benefit_cost_rule_takes_the_best_value_per_unit_of_cost():
     # one year, no growth: gains are A 2.0 / B 2.5 on "rough", A 1.0 / B 1.5 on "mid"; per cost A 0.5 / 0.25, B 0.25 / 0.15
     secs = [Section("mid", 2.0, 0.0), Section("rough", 3.0, 0.0), Section("smooth", 0.4, 0.0)]
     assert benefit_cost_rule(secs, [A, B], [4.0])["plan"] == {1: (1, 0)}
-    assert benefit_cost_rule(secs, [A, B], [8.0])["plan"] == {1: (1, 0), 0: (1, 0)}      # nothing gained on "smooth"
+    assert benefit_cost_rule(secs, [A, B], [10.0])["plan"] == {1: (1, 0), 0: (1, 0)}     # not B on "rough", none on "smooth"
     assert benefit_cost_rule(secs, [A, B], [3.9, 4.0])["plan"] == {1: (2, 0)}            # each year has its own money
     assert benefit_cost_rule(secs, [B], [19.9])["plan"] == {1: (1, 0)}
 
