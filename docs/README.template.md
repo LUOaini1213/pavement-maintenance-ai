@@ -28,7 +28,9 @@ those files and a test checks that.
   {{optimisation:base.worst_first.iri_years_saved|.1f}} with the same money
   ({{optimisation:base.mip_vs_worst_first.benefit_ratio|.2f}} times as much). That gain does not need a solver: ranking
   options by IRI-years saved per dollar saves {{optimisation:base.benefit_cost.iri_years_saved|.1f}},
-  {{optimisation:base.benefit_cost_share_of_mip|pct1}} % of the MIP's figure.
+  {{optimisation:base.benefit_cost_share_of_mip|pct1}} % of the MIP's figure. The ratio also rests on pricing
+  a thick overlay as a full reconstruction ({{optimisation:major_rehab_published_price_multiple|.1f}} times the resurfacing price): at
+  {{optimisation:major_rehab_cost_sensitivity.1.price_multiple|.1f}} times it falls to {{optimisation:major_rehab_cost_sensitivity.1.benefit_ratio|.2f}}.
 - Main limits: North American research sections, each counted as one lane-km; U.S. unit costs from two dollar years;
   budget levels and rule triggers are assumptions; every plan is scored by the same effect model that the MIP
   optimises, not by observed outcomes.
@@ -57,7 +59,8 @@ those files and a test checks that.
   {{optimisation:base.worst_first.iri_years_saved|.1f}}，前者是后者的
   {{optimisation:base.mip_vs_worst_first.benefit_ratio|.2f}} 倍。但按「单位费用节省的 IRI·年」排序、不用求解器也能达到
   {{optimisation:base.benefit_cost.iri_years_saved|.1f}}（为规划解的 {{optimisation:base.benefit_cost_share_of_mip|pct1}} %），
-  增益主要来自按效益费用比选择，而非整数规划本身。各方案均用同一效果模型打分，未与实际结果对照。
+  增益主要来自按效益费用比选择，而非整数规划本身。该倍数还取决于厚罩面按重建计价（为中修单价的
+  {{optimisation:major_rehab_published_price_multiple|.1f}} 倍）这一假定：若按 {{optimisation:major_rehab_cost_sensitivity.1.price_multiple|.1f}} 倍计价，倍数降为 {{optimisation:major_rehab_cost_sensitivity.1.benefit_ratio|.2f}}。各方案均用同一效果模型打分，未与实际结果对照。
 - 中国标准视角：按 {{china:standards.assessment}} 式 {{china:clauses.rqi}} 把 IRI 换算为 RQI、按式
   {{china:clauses.rdi}} 把车辙换算为 RDI，并按表 {{china:clauses.grades}} 分级；薄层罩面适用条件取自
   {{china:standards.preventive}} 表 {{china:preventive_windows_expressway.thin_overlay.table}}。系数与条款均核对自交通运输部官网文本，
@@ -204,6 +207,14 @@ section-specific growth rates from the boosting model instead of the single netw
 {{optimisation:rate_model_sensitivity.benefit_ratio_vs_worst_first|.2f}} and
 {{optimisation:rate_model_sensitivity.plan_overlap|pct1}} % of the sections treated under either rate model are
 treated under both.
+
+The ratio also depends on the price of a thick overlay, which the worst-first rule spends most of its money on.
+It is priced as a full reconstruction, {{optimisation:major_rehab_published_price_multiple|.1f}} times the resurfacing price (an assumption
+on the high side). With the same yearly budget and a thick overlay at {{optimisation:major_rehab_cost_sensitivity.0.price_multiple|.1f}},
+{{optimisation:major_rehab_cost_sensitivity.1.price_multiple|.1f}} and {{optimisation:major_rehab_cost_sensitivity.2.price_multiple|.1f}} times the
+resurfacing price, the MIP saves {{optimisation:major_rehab_cost_sensitivity.0.benefit_ratio|.2f}},
+{{optimisation:major_rehab_cost_sensitivity.1.benefit_ratio|.2f}} and {{optimisation:major_rehab_cost_sensitivity.2.benefit_ratio|.2f}} times as
+many IRI-years as worst-first.
 
 ## C. Chinese standard view
 

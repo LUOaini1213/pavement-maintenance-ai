@@ -30,7 +30,9 @@ those files and a test checks that.
   129.9 with the same money
   (1.83 times as much). That gain does not need a solver: ranking
   options by IRI-years saved per dollar saves 237.4,
-  99.9 % of the MIP's figure.
+  99.9 % of the MIP's figure. The ratio also rests on pricing
+  a thick overlay as a full reconstruction (3.5 times the resurfacing price): at
+  2.0 times it falls to 1.34.
 - Main limits: North American research sections, each counted as one lane-km; U.S. unit costs from two dollar years;
   budget levels and rule triggers are assumptions; every plan is scored by the same effect model that the MIP
   optimises, not by observed outcomes.
@@ -61,7 +63,8 @@ those files and a test checks that.
   129.9，前者是后者的
   1.83 倍。但按「单位费用节省的 IRI·年」排序、不用求解器也能达到
   237.4（为规划解的 99.9 %），
-  增益主要来自按效益费用比选择，而非整数规划本身。各方案均用同一效果模型打分，未与实际结果对照。
+  增益主要来自按效益费用比选择，而非整数规划本身。该倍数还取决于厚罩面按重建计价（为中修单价的
+  3.5 倍）这一假定：若按 2.0 倍计价，倍数降为 1.34。各方案均用同一效果模型打分，未与实际结果对照。
 - 中国标准视角：按 JTG 5210-2018 式 7.4.7 把 IRI 换算为 RQI、按式
   7.4.8 把车辙换算为 RDI，并按表 4.0.2 分级；薄层罩面适用条件取自
   JTG/T 5142-01-2021 表 5.3.2。系数与条款均核对自交通运输部官网文本，
@@ -295,6 +298,14 @@ section-specific growth rates from the boosting model instead of the single netw
 1.89 and
 88.6 % of the sections treated under either rate model are
 treated under both.
+
+The ratio also depends on the price of a thick overlay, which the worst-first rule spends most of its money on.
+It is priced as a full reconstruction, 3.5 times the resurfacing price (an assumption
+on the high side). With the same yearly budget and a thick overlay at 2.5,
+2.0 and 1.5 times the
+resurfacing price, the MIP saves 1.36,
+1.34 and 1.20 times as
+many IRI-years as worst-first.
 
 ## C. Chinese standard view
 

@@ -138,6 +138,11 @@
    "trigger_iri": 1.5,
    "major_iri": 2.5
   },
+  "thick_overlay_price_multiples": [
+   2.5,
+   2.0,
+   1.5
+  ],
   "fixed_cycle_years": 8.0
  },
  "event_classes": {

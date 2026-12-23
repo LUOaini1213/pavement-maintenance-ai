@@ -146,7 +146,8 @@ def china_view(data: dict) -> dict:
 
 
 # ---- part B -------------------------------------------------------------------------------------------------------
-def build_treatments(effects: dict, preventive_per_lane_mile: float | None = None) -> list[Treatment]:
+def build_treatments(effects: dict, preventive_per_lane_mile: float | None = None,
+                     major_per_lane_mile: float | None = None) -> list[Treatment]:
     o = config.OPTIMISATION
     out = []
     for level in ("preventive", "minor_rehab", "major_rehab"):
@@ -154,6 +155,8 @@ def build_treatments(effects: dict, preventive_per_lane_mile: float | None = Non
         per_mile = c.get("per_lane_mile", (c.get("low_per_lane_mile", 0) + c.get("high_per_lane_mile", 0)) / 2.0)
         if level == "preventive" and preventive_per_lane_mile is not None:
             per_mile = preventive_per_lane_mile
+        if level == "major_rehab" and major_per_lane_mile is not None:
+            per_mile = major_per_lane_mile
         e = effects["iri"]["classes"][config.EFFECT_CLASS[level]]
         out.append(Treatment(level, per_mile / config.LANE_MILE_KM, e["post_fit_intercept"], e["post_fit_slope"],
                              e["post_rate_median_all"],
@@ -323,6 +326,19 @@ def optimisation(data: dict, pairs: pd.DataFrame, det: dict, effects: dict) -> d
             "mip_iri_years_saved": res["mip"]["iri_years_saved"],
             "worst_first_iri_years_saved": res["worst_first"]["iri_years_saved"],
             "benefit_ratio": res["mip_vs_worst_first"]["benefit_ratio"], "mip_treatments": res["mip"]["treatments"]})
+
+    # sensitivity 1b: a thick overlay priced below a full reconstruction (same budget in dollars)
+    resurface = config.COSTS["minor_rehab"]["per_lane_mile"]
+    out["major_rehab_published_price_multiple"] = config.COSTS["major_rehab"]["per_lane_mile"] / resurface
+    out["major_rehab_cost_sensitivity"] = []
+    for multiple in o["thick_overlay_price_multiples"]:
+        res = compare(sections, build_treatments(effects, None, multiple * resurface), o["base_budget_share"] * resurfacing_all)
+        out["major_rehab_cost_sensitivity"].append({
+            "price_multiple": multiple, "cost_per_lane_mile": multiple * resurface,
+            "mip_iri_years_saved": res["mip"]["iri_years_saved"],
+            "worst_first_iri_years_saved": res["worst_first"]["iri_years_saved"],
+            "benefit_ratio": res["mip_vs_worst_first"]["benefit_ratio"],
+            "benefit_cost_share_of_mip": res["benefit_cost_share_of_mip"]})
 
     # sensitivity 2: the other rate model (section-specific boosting rates, or the single network rate)
     other = "global_rate" if rate_model == "gbm" else "gbm"

@@ -53,6 +53,7 @@ OPTIMISATION = {
     "minor_rehab_min_pci": 70.0,              # assumption: below grade "average" (PCI 70) only a thick overlay will do
     "treatment_floor_iri": 0.5,               # assumption: no treatment leaves a surface smoother than this
     "worst_first": {"trigger_iri": 1.5, "major_iri": 2.5},   # assumption: treat from 1.5 m/km, rebuild from 2.5
+    "thick_overlay_price_multiples": [2.5, 2.0, 1.5],   # assumption: thick-overlay price / resurfacing price, sensitivity
     "fixed_cycle_years": 8.0,                 # assumption: thin overlay on every surface that reaches this age
 }
 

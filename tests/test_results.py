@@ -247,6 +247,13 @@ def test_rule_plans_are_current_and_never_beat_the_mip(results, network):
         assert s["mip"]["iri_years_saved"] >= s["worst_first"]["iri_years_saved"] * (1 - 0.01)
         assert s["mip"]["iri_years_saved"] >= s["benefit_cost"]["iri_years_saved"] * (1 - 0.01)
         assert s["mip"]["iri_years_saved"] >= s["fixed_cycle"]["iri_years_saved"] * (1 - 0.01)
+    assert [s["price_multiple"] for s in opt["major_rehab_cost_sensitivity"]] == config.OPTIMISATION["thick_overlay_price_multiples"]
+    for s in opt["major_rehab_cost_sensitivity"]:                    # thick overlay priced below a full reconstruction
+        cheaper = pipeline.build_treatments(results["treatment_effects"], None, s["price_multiple"] * 332.0)
+        worst = pipeline.rule_plans(sections, cheaper, [opt["base"]["annual_budget"]] * horizon)["worst_first"]
+        assert plan_benefit(sections, cheaper, worst, horizon) == pytest.approx(s["worst_first_iri_years_saved"], rel=1e-9)
+        assert s["benefit_ratio"] == pytest.approx(s["mip_iri_years_saved"] / s["worst_first_iri_years_saved"])
+        assert 1.0 < s["benefit_ratio"] < opt["base"]["mip_vs_worst_first"]["benefit_ratio"]          # "it falls to"
     saved = [s["mip"]["iri_years_saved"] for s in opt["sweep"]]
     assert all(b >= a * (1 - 0.01) for a, b in zip(saved, saved[1:]))               # more money never hurts
     assert opt["base"]["mip_vs_worst_first"]["benefit_ratio"] == pytest.approx(
@@ -267,6 +274,8 @@ def test_treatment_inputs_come_from_the_measured_effects_and_cited_costs(results
     assert trs["preventive"].min_rqi == 85.0 and trs["minor_rehab"].min_rqi is None
     low = pipeline.build_treatments(results["treatment_effects"], 29.409)[0]
     assert low.cost == pytest.approx(29.409 / 1.609344)
+    cheap = pipeline.build_treatments(results["treatment_effects"], None, 664.0)
+    assert [t.cost for t in cheap] == pytest.approx([trs["preventive"].cost, trs["minor_rehab"].cost, 664.0 / 1.609344])
 
 
 @pytest.mark.parametrize("crack, rut, expected", [

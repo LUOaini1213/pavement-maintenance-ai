@@ -729,6 +729,33 @@
    }
   }
  ],
+ "major_rehab_published_price_multiple": 3.4939759036144578,
+ "major_rehab_cost_sensitivity": [
+  {
+   "price_multiple": 2.5,
+   "cost_per_lane_mile": 830.0,
+   "mip_iri_years_saved": 256.31181661714237,
+   "worst_first_iri_years_saved": 188.84699371474667,
+   "benefit_ratio": 1.3572459459127069,
+   "benefit_cost_share_of_mip": 0.9943855890049339
+  },
+  {
+   "price_multiple": 2.0,
+   "cost_per_lane_mile": 664.0,
+   "mip_iri_years_saved": 273.7123876049843,
+   "worst_first_iri_years_saved": 204.21000513374764,
+   "benefit_ratio": 1.3403475869153227,
+   "benefit_cost_share_of_mip": 0.9937858072284013
+  },
+  {
+   "price_multiple": 1.5,
+   "cost_per_lane_mile": 498.0,
+   "mip_iri_years_saved": 303.6229372247385,
+   "worst_first_iri_years_saved": 253.8423668254694,
+   "benefit_ratio": 1.1961082029836887,
+   "benefit_cost_share_of_mip": 0.9956733132592032
+  }
+ ],
  "rate_model_sensitivity": {
   "other_rate_model": "gbm",
   "rate_median": 0.026415312991346453,
