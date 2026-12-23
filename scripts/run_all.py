@@ -1,6 +1,6 @@
 """Recompute results/*.json and the figures from the committed extracts in data/derived/.
 
-    python scripts/run_all.py                 # everything (the method comparison takes a while: 70 model fits)
+    python scripts/run_all.py                 # everything (the method comparison takes a while: 160 model fits)
     python scripts/run_all.py opt china       # only some parts: data, det, te, china, opt, fig
 
 Then run scripts/make_report.py to rebuild README.md and docs/brief.md from the results.
@@ -55,12 +55,12 @@ def figures() -> None:
     opt, det = read("optimisation"), read("deterioration")
     fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))
     x = [100 * s["budget_share"] for s in opt["sweep"]]
-    for key, label, style in (("mip", "MIP (HiGHS)", "o-"), ("worst_first", "worst-first rule", "s--"),
+    for key, label, style in (("mip", "MIP (HiGHS)", "o-"), ("benefit_cost", "benefit-cost ranking", "x"), ("worst_first", "worst-first rule", "s--"),
                               ("fixed_cycle", "fixed-cycle rule", "^:")):
         ax[0].plot(x, [s[key]["mean_iri_final"] for s in opt["sweep"]], style, label=label)
         ax[1].plot(x, [s[key]["iri_years_saved"] for s in opt["sweep"]], style, label=label)
     ax[0].set_ylabel("network mean IRI after 5 years (m/km)")
-    ax[1].set_ylabel("IRI-years saved vs doing nothing (m/km x lane-km x yr)")
+    ax[1].set_ylabel("IRI-years saved vs doing nothing")
     for a in ax:
         a.set_xlabel("annual budget (% of the cost of resurfacing the whole network)")
         a.grid(alpha=0.3)

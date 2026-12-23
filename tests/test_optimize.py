@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 
 from pavement_ai import china
-from pavement_ai.optimize import (Section, Treatment, evaluate_plan, greedy_rule, options, plan_benefit, pre_value,
-                                  solve_mip, trajectory)
+from pavement_ai.optimize import (Section, Treatment, benefit_cost_rule, evaluate_plan, greedy_rule, options, plan_benefit,
+                                  pre_value, solve_mip, trajectory)
 
 A = Treatment("light", cost=4.0, post_a=1.0, post_b=0.0, rate_after=None)
 B = Treatment("heavy", cost=10.0, post_a=0.5, post_b=0.0, rate_after=None)
@@ -129,6 +129,15 @@ def test_worst_first_uses_current_condition_in_later_years():
     secs = [Section("a", 2.0, 0.0), Section("b", 1.8, 0.5)]
     plan = greedy_rule(secs, [A], [0.0, 4.0], "worst", lambda s, cur, age: 0)["plan"]
     assert plan == {1: (2, 0)}
+
+
+def test_benefit_cost_rule_takes_the_best_value_per_unit_of_cost():
+    # one year, no growth: gains are A 2.0 / B 2.5 on "rough", A 1.0 / B 1.5 on "mid"; per cost A 0.5 / 0.25, B 0.25 / 0.15
+    secs = [Section("mid", 2.0, 0.0), Section("rough", 3.0, 0.0), Section("smooth", 0.4, 0.0)]
+    assert benefit_cost_rule(secs, [A, B], [4.0])["plan"] == {1: (1, 0)}
+    assert benefit_cost_rule(secs, [A, B], [10.0])["plan"] == {1: (1, 0), 0: (1, 0)}     # not B on "rough", none on "smooth"
+    assert benefit_cost_rule(secs, [A, B], [3.9, 4.0])["plan"] == {1: (2, 0)}            # each year has its own money
+    assert benefit_cost_rule(secs, [B], [19.9])["plan"] == {1: (1, 0)}
 
 
 def test_fixed_cycle_takes_oldest_first_and_waits_for_the_cycle():

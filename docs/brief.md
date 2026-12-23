@@ -76,6 +76,10 @@ mixed-integer model (HiGHS), sections per year:
   IRI-years saved against doing nothing: 237.8 with this programme,
   129.9 with worst-first
   (1.83 times as much).
+- 按「单位费用节省的 IRI·年」排序的简单规则可达 237.4（为本方案的
+  99.9 %），不需要求解器。
+  A simple ranking by IRI-years saved per dollar reaches 237.4
+  (99.9 % of this programme's figure) without a solver.
 - 薄层罩面仅用于 PCI、RQI 不低于 85 且 RDI 不低于
   80 的路段（JTG/T 5142-01-2021 表
   5.3.2，高速公路）。

@@ -1,6 +1,7 @@
 """Checks on the committed data, results and generated documents (offline, no model training)."""
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -10,7 +11,8 @@ import pytest
 from pavement_ai import china, config, pipeline, report
 from pavement_ai import data as D
 from pavement_ai import treatment as T
-from pavement_ai.models import GlobalRate
+from pavement_ai.models import BoostedIncrement, GlobalRate
+from pavement_ai.deterioration import extra_features
 from pavement_ai.optimize import Section, evaluate_plan, plan_benefit
 from pavement_ai.report_tables import TABLES
 from pavement_ai.validation import mae, split
@@ -129,6 +131,39 @@ def test_baseline_errors_in_results_are_current(results, iri_pairs):
         assert mae(np.concatenate(parts)) == pytest.approx(block["methods"][m]["mae"], rel=1e-9), m
 
 
+@pytest.mark.parametrize("ind", ["iri", "rut", "crack"])
+def test_boosting_errors_in_results_are_current(results, data, ind):
+    """Refits the headline model (absolute-error loss, forward validation) on every fold."""
+    v, spec = results["deterioration"]["settings"], D.INDICATORS[ind]
+    pairs = D.build_dataset(data, ind, min_h=v["min_horizon"], max_h=v["max_horizon"])
+    err = []
+    for fold in range(v["folds"]):
+        tr, te = split(pairs, fold, v["folds"], v["cutoff_year"])
+        gbm = BoostedIncrement(extra_features(ind), spec["lo"], spec["hi"], loss="absolute_error").fit(pairs[tr])
+        err.append(gbm.predict(pairs[te]) - pairs.loc[te, "y1"].to_numpy())
+    stored = results["deterioration"][ind]["grouped_forward"]["all"]["methods"]["gbm"]["mae"]
+    assert mae(np.concatenate(err)) == pytest.approx(stored, rel=2e-3)
+
+
+def test_first_screen_wording_follows_the_results(results):
+    det = results["deterioration"]
+    crack = det["crack"]["grouped_forward"]["all"]
+    assert crack["gbm_beats_best_baseline"]
+    assert crack["methods"]["gbm_l2"]["mae"] > crack["methods"][crack["best_baseline"]]["mae"]      # "above the baseline's"
+    leak, site = (det["iri"][k]["all"]["gbm_mae_change_pct"] for k in ("leaky_random_pairs", "grouped"))
+    assert leak < 2 * site < 0                                                   # "most of the first figure is leakage"
+    for ind in ("iri", "rut", "crack"):
+        assert [b["cutoff_year"] for b in det[ind]["other_cutoffs"]] == config.VALIDATION["other_cutoff_years"]
+        for b in det[ind]["other_cutoffs"]:
+            g = b["gbm_minus_best_baseline_mae"]
+            assert g["diff"] == pytest.approx(b["methods"]["gbm"]["mae"] - b["methods"][b["best_baseline"]]["mae"], abs=1e-12)
+            assert g["lo"] <= g["diff"] <= g["hi"]
+    base = results["optimisation"]["base"]
+    assert base["benefit_cost_share_of_mip"] == pytest.approx(
+        base["benefit_cost"]["iri_years_saved"] / base["mip"]["iri_years_saved"])
+    assert base["benefit_cost_share_of_mip"] > 0.99                                    # "does not need a solver"
+
+
 def test_result_blocks_are_internally_consistent(results):
     det = results["deterioration"]
     for ind in ("iri", "rut", "crack"):
@@ -210,7 +245,15 @@ def test_rule_plans_are_current_and_never_beat_the_mip(results, network):
         assert opt["base"][rule]["total_spend"] <= horizon * opt["base"]["annual_budget"] + 1e-6
     for s in opt["sweep"]:
         assert s["mip"]["iri_years_saved"] >= s["worst_first"]["iri_years_saved"] * (1 - 0.01)
+        assert s["mip"]["iri_years_saved"] >= s["benefit_cost"]["iri_years_saved"] * (1 - 0.01)
         assert s["mip"]["iri_years_saved"] >= s["fixed_cycle"]["iri_years_saved"] * (1 - 0.01)
+    assert [s["price_multiple"] for s in opt["major_rehab_cost_sensitivity"]] == config.OPTIMISATION["thick_overlay_price_multiples"]
+    for s in opt["major_rehab_cost_sensitivity"]:                    # thick overlay priced below a full reconstruction
+        cheaper = pipeline.build_treatments(results["treatment_effects"], None, s["price_multiple"] * 332.0)
+        worst = pipeline.rule_plans(sections, cheaper, [opt["base"]["annual_budget"]] * horizon)["worst_first"]
+        assert plan_benefit(sections, cheaper, worst, horizon) == pytest.approx(s["worst_first_iri_years_saved"], rel=1e-9)
+        assert s["benefit_ratio"] == pytest.approx(s["mip_iri_years_saved"] / s["worst_first_iri_years_saved"])
+        assert 1.0 < s["benefit_ratio"] < opt["base"]["mip_vs_worst_first"]["benefit_ratio"]          # "it falls to"
     saved = [s["mip"]["iri_years_saved"] for s in opt["sweep"]]
     assert all(b >= a * (1 - 0.01) for a, b in zip(saved, saved[1:]))               # more money never hurts
     assert opt["base"]["mip_vs_worst_first"]["benefit_ratio"] == pytest.approx(
@@ -231,6 +274,8 @@ def test_treatment_inputs_come_from_the_measured_effects_and_cited_costs(results
     assert trs["preventive"].min_rqi == 85.0 and trs["minor_rehab"].min_rqi is None
     low = pipeline.build_treatments(results["treatment_effects"], 29.409)[0]
     assert low.cost == pytest.approx(29.409 / 1.609344)
+    cheap = pipeline.build_treatments(results["treatment_effects"], None, 664.0)
+    assert [t.cost for t in cheap] == pytest.approx([trs["preventive"].cost, trs["minor_rehab"].cost, 664.0 / 1.609344])
 
 
 @pytest.mark.parametrize("crack, rut, expected", [
@@ -321,10 +366,24 @@ def test_reported_test_count_is_current(request, results):
     assert results["mutation"]["tests"] == request.session.testscollected
 
 
+LOCAL_OR_PERSONAL = re.compile(r"[a-z]:[\\/]+users[\\/]|(?<![\w.])/[a-z]/users/|(?<![\w.])/(?:home|users)/\w"
+                               r"|@(?:gmail|outlook|hotmail|163|qq|u\.nus)\b", re.IGNORECASE)
+
+
+@pytest.mark.parametrize("text", ["C:" + "\\Users\\me", "C:" + "\\\\Users\\\\me", "d:/" + "users/me", "/c/" + "Users/me",
+                                  "/home/" + "me", "/Users/" + "me", "me@" + "gmail.com", "me@" + "u.nus.edu"], ids=range(8))
+def test_path_scan_catches_every_spelling(text):
+    assert LOCAL_OR_PERSONAL.search(f"see {text} there")
+
+
 def test_no_local_paths_or_personal_data_in_tracked_text():
-    bad = ["C:" + "\\\\Users", "/c/" + "Users", "C:/" + "Users", "/home/", "@gmail", "@qq.", "@u.nus"]
-    for path in list(REPO.glob("*.md")) + list((REPO / "docs").glob("*.md")) + list((REPO / "src").rglob("*.py")) + \
-            list((REPO / "scripts").glob("*.py")) + list((REPO / "results").glob("*.json")) + [REPO / "data" / "raw_manifest.json"]:
-        text = path.read_text(encoding="utf-8")
-        for needle in bad:
-            assert needle not in text, (path.name, needle)
+    seen = 0
+    for path in REPO.rglob("*"):
+        rel = path.relative_to(REPO)
+        if (rel.parts[0] in (".git", ".venv", "venv") or rel.parts[:2] == ("data", "raw") or "__pycache__" in rel.parts
+                or path.suffix not in (".md", ".py", ".json", ".csv", ".txt", ".ini", ".yml")):
+            continue
+        seen += 1
+        hit = LOCAL_OR_PERSONAL.search(path.read_text(encoding="utf-8"))
+        assert hit is None, (str(rel), hit.group(0))
+    assert seen > 30

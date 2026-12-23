@@ -12,10 +12,14 @@ those files and a test checks that.
 - **IRI (m/km)**: gradient boosting (MAE 0.110) is not distinguishable from the best naive baseline, last value + network median rate (MAE 0.106); difference +0.004, interval -0.001 to +0.009.
 - **rut depth (mm)**: gradient boosting (MAE 1.11) is worse than the best naive baseline, last value (MAE 0.94); difference +0.16, interval +0.09 to +0.24.
 - **cracking (%)**: gradient boosting (MAE 4.88) beats the best naive baseline, last value (MAE 5.63); difference -0.75, interval -1.03 to -0.45.
-- Splitting the same IRI pairs at random instead of by site puts boosting's MAE
+- The cracking win needs the absolute-error loss, which was added after a squared-error run; with squared error the
+  MAE is 6.44, above the baseline's. The time cut is a
+  choice too: IRI: boosting is worse at 1998, no detectable difference at 2000, 2003, 2006; rut depth: boosting is worse at 1998, 2000, no detectable difference at 2003, 2006; cracking: no detectable difference at 1998, boosting is better at 2000, 2003, 2006.
+- Splitting the IRI pairs at random puts boosting's MAE
   -23.6 % from the best baseline's (negative means
-  lower error); with sites kept apart and the test period after the training period the figure is
-  +3.6 %. The first number is a leak, not skill.
+  lower error). Keeping whole sites apart on the same pairs leaves
+  -5.0 %, so most of the first figure is leakage; testing forward
+  in time as well gives +3.6 %.
 - Recorded treatments: a thin overlay lowered IRI by
   0.45 m/km on average, a thick one by
   1.01 m/km, a seal coat by
@@ -24,7 +28,14 @@ those files and a test checks that.
   annual budget of 3 % of the cost of resurfacing everything: the MIP
   saves 237.8 IRI-years against doing nothing, the worst-first rule
   129.9 with the same money
-  (1.83 times as much).
+  (1.83 times as much). That gain does not need a solver: ranking
+  options by IRI-years saved per dollar saves 237.4,
+  99.9 % of the MIP's figure. The ratio also rests on pricing
+  a thick overlay as a full reconstruction (3.5 times the resurfacing price): at
+  2.0 times it falls to 1.34.
+- Main limits: North American research sections, each counted as one lane-km; U.S. unit costs from two dollar years;
+  budget levels and rule triggers are assumptions; every plan is scored by the same effect model that the MIP
+  optimises, not by observed outcomes.
 
 ## 中文摘要
 
@@ -40,6 +51,8 @@ those files and a test checks that.
   - IRI（m/km）：梯度提升 MAE 0.110，与最优朴素基线「末次值＋路网中位衰变速率」（MAE 0.106）无显著差异；差值 +0.004（区间 -0.001 至 +0.009）。
   - 车辙深度（mm）：梯度提升 MAE 1.11，不如最优朴素基线「末次观测值」（MAE 0.94）；差值 +0.16（区间 +0.09 至 +0.24）。
   - 裂缝率（%）：梯度提升 MAE 4.88，优于最优朴素基线「末次观测值」（MAE 5.63）；差值 -0.75（区间 -1.03 至 -0.45）。
+  - 裂缝的优势依赖绝对误差损失（在平方误差版本之后加入）；平方误差版本 MAE 为
+    6.44，高于基线。换用其他时间分界：IRI：1998 年梯度提升更差，2000、2003、2006 年无显著差异；车辙：1998、2000 年梯度提升更差，2003、2006 年无显著差异；裂缝：1998 年无显著差异，2000、2003、2006 年梯度提升更优。
 - 养护效果（养护前后实测对比，存在选择偏差）：薄层罩面平均降低 IRI
   0.45 m/km，厚罩面
   1.01 m/km，封层类
@@ -48,12 +61,15 @@ those files and a test checks that.
   （HiGHS 求解，5,065 个二元变量）。同等预算下节省的「IRI·年」为
   237.8，「最差优先」规则为
   129.9，前者是后者的
-  1.83 倍。
+  1.83 倍。但按「单位费用节省的 IRI·年」排序、不用求解器也能达到
+  237.4（为规划解的 99.9 %），
+  增益主要来自按效益费用比选择，而非整数规划本身。该倍数还取决于厚罩面按重建计价（为中修单价的
+  3.5 倍）这一假定：若按 2.0 倍计价，倍数降为 1.34。各方案均用同一效果模型打分，未与实际结果对照。
 - 中国标准视角：按 JTG 5210-2018 式 7.4.7 把 IRI 换算为 RQI、按式
   7.4.8 把车辙换算为 RDI，并按表 4.0.2 分级；薄层罩面适用条件取自
   JTG/T 5142-01-2021 表 5.3.2。系数与条款均核对自交通运输部官网文本，
   出处见 `docs/sources.md`。
-- 工程化：135 个离线测试；变异测试首轮 58/62，
+- 工程化：149 个离线测试；变异测试首轮 58/62，
   补测试后 61/62（余下 1 个为等价变异，原因见结果文件）。
 
 ## Data
@@ -149,6 +165,23 @@ Boosting against the best baseline, by horizon:
 | cracking (%) | site-grouped | 0.5 to 2 | last value | 3.49 | 3.22 | -0.26 (-0.39 to -0.14) | -7.5 % | boosting is better |
 | cracking (%) | site-grouped | 2.0 to 5 | last value + network median rate | 6.59 | 5.97 | -0.63 (-0.92 to -0.33) | -9.5 % | boosting is better |
 
+The same comparison with the time cut in other years (site-grouped and forward in time, all horizons):
+
+| indicator | time cut | test pairs | best baseline | its MAE | boosting MAE | boosting minus baseline (interval) | verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| IRI (m/km) | 1998 | 25,777 | last value + network median rate | 0.111 | 0.127 | +0.015 (+0.008 to +0.024) | boosting is worse |
+| IRI (m/km) | 2000 | 17,916 | last value + network median rate | 0.106 | 0.110 | +0.004 (-0.001 to +0.009) | no detectable difference |
+| IRI (m/km) | 2003 | 9,476 | last value + network median rate | 0.097 | 0.098 | +0.001 (-0.003 to +0.005) | no detectable difference |
+| IRI (m/km) | 2006 | 6,038 | last value + network median rate | 0.085 | 0.088 | +0.004 (-0.001 to +0.009) | no detectable difference |
+| rut depth (mm) | 1998 | 28,225 | last value | 1.03 | 1.16 | +0.13 (+0.08 to +0.18) | boosting is worse |
+| rut depth (mm) | 2000 | 20,027 | last value | 0.94 | 1.11 | +0.16 (+0.09 to +0.24) | boosting is worse |
+| rut depth (mm) | 2003 | 6,931 | last value + network median rate | 0.95 | 0.97 | +0.02 (-0.05 to +0.09) | no detectable difference |
+| rut depth (mm) | 2006 | 3,463 | last value | 0.99 | 0.92 | -0.07 (-0.15 to +0.03) | no detectable difference |
+| cracking (%) | 1998 | 13,219 | last value + network median rate | 5.59 | 5.41 | -0.18 (-0.60 to +0.22) | no detectable difference |
+| cracking (%) | 2000 | 9,954 | last value | 5.63 | 4.88 | -0.75 (-1.03 to -0.45) | boosting is better |
+| cracking (%) | 2003 | 4,971 | last value | 5.19 | 4.57 | -0.62 (-0.95 to -0.28) | boosting is better |
+| cracking (%) | 2006 | 2,844 | last value + network median rate | 4.87 | 4.18 | -0.69 (-0.99 to -0.38) | boosting is better |
+
 What a leaky split would have shown for IRI:
 
 | how the IRI pairs are split | best baseline MAE | boosting MAE | boosting vs baseline |
@@ -224,7 +257,9 @@ The worst-first rule ranks sections by current IRI and resurfaces those at or ab
 1.5 m/km (thick overlay at or above
 2.5 m/km or where resurfacing is not allowed) until the year's money
 is gone. The fixed-cycle rule gives a thin overlay to every surface that is
-8 years old, oldest first.
+8 years old, oldest first. The benefit-cost ranking takes, year by year, the
+allowed options in order of IRI-years saved per dollar until the money is gone; it uses the same effect model as the
+MIP, so it shows how much of the MIP's gain comes from the solver.
 
 Annual budget 3.04 million USD
 (3 % of the 101.3
@@ -234,20 +269,21 @@ million it would cost to resurface the whole network):
 | --- | --- | --- | --- | --- | --- |
 | do nothing | 0.0 | 1.240 | 77.2 % | 0 (0 / 0 / 0) | 0.00 |
 | MIP (HiGHS) | 237.8 | 1.106 | 86.2 % | 85 (60 / 16 / 9) | 14.99 |
+| benefit-cost ranking | 237.4 | 1.107 | 85.9 % | 93 (69 / 16 / 8) | 15.05 |
 | worst-first rule | 129.9 | 1.152 | 81.9 % | 23 (0 / 4 / 19) | 14.52 |
 | fixed-cycle rule | 91.9 | 1.193 | 80.0 % | 136 (136 / 0 / 0) | 11.79 |
 
 Budget sensitivity:
 
-| annual budget (% of resurfacing everything) | MIP: IRI-years saved | worst-first | fixed-cycle | MIP / worst-first | MIP: mean IRI after (m/km) | worst-first: mean IRI after |
-| --- | --- | --- | --- | --- | --- | --- |
-| 0.5 | 76.1 | 39.7 | 25.5 | 1.92 | 1.193 | 1.215 |
-| 1.0 | 126.2 | 59.5 | 52.8 | 2.12 | 1.167 | 1.201 |
-| 2.0 | 190.3 | 110.1 | 80.1 | 1.73 | 1.133 | 1.169 |
-| 3.0 | 237.8 | 129.9 | 91.9 | 1.83 | 1.106 | 1.152 |
-| 5.0 | 313.7 | 212.1 | 95.3 | 1.48 | 1.064 | 1.105 |
-| 8.0 | 401.8 | 297.5 | 96.5 | 1.35 | 1.017 | 1.060 |
-| 12.0 | 495.4 | 404.1 | 96.5 | 1.23 | 0.966 | 0.996 |
+| annual budget (% of resurfacing everything) | MIP: IRI-years saved | benefit-cost ranking | worst-first | fixed-cycle | MIP / worst-first | MIP: mean IRI after (m/km) | worst-first: mean IRI after |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.5 | 76.1 | 75.9 | 39.7 | 25.5 | 1.92 | 1.193 | 1.215 |
+| 1.0 | 126.2 | 125.8 | 59.5 | 52.8 | 2.12 | 1.167 | 1.201 |
+| 2.0 | 190.3 | 188.6 | 110.1 | 80.1 | 1.73 | 1.133 | 1.169 |
+| 3.0 | 237.8 | 237.4 | 129.9 | 91.9 | 1.83 | 1.106 | 1.152 |
+| 5.0 | 313.7 | 312.9 | 212.1 | 95.3 | 1.48 | 1.064 | 1.105 |
+| 8.0 | 401.8 | 401.0 | 297.5 | 96.5 | 1.35 | 1.017 | 1.060 |
+| 12.0 | 495.4 | 494.1 | 404.1 | 96.5 | 1.23 | 0.966 | 0.996 |
 
 ![Budget trade-off](results/figures/budget_tradeoff.png)
 
@@ -263,6 +299,14 @@ section-specific growth rates from the boosting model instead of the single netw
 88.6 % of the sections treated under either rate model are
 treated under both.
 
+The ratio also depends on the price of a thick overlay, which the worst-first rule spends most of its money on.
+It is priced as a full reconstruction, 3.5 times the resurfacing price (an assumption
+on the high side). With the same yearly budget and a thick overlay at 2.5,
+2.0 and 1.5 times the
+resurfacing price, the MIP saves 1.36,
+1.34 and 1.20 times as
+many IRI-years as worst-first.
+
 ## C. Chinese standard view
 
 JTG 5210-2018 (EN) Highway Performance Assessment Standard, official English edition (Ministry of Transport of the People's Republic of China; https://xxgk.mot.gov.cn/jigou/glj/202204/P020220425579066545831.pdf,
@@ -277,7 +321,8 @@ retrieved 2026-11-17):
   40 mm (RD is the rut depth).
 - Clause 7.4.5: PCI = 100 − a0 · DR^a1, with a0 = 15.00 and a1 =
   0.412 for asphalt, DR being the distress ratio in %.
-- Table 4.0.2: excellent from 90, good from
+- Table 4.0.2: excellent from 90 (for the PCI of a motorway from
+  92, note to the table), good from
   80, average from 70, poor from
   60, failed below.
 
@@ -368,7 +413,7 @@ Rebuilding the extracts from the source needs `requirements-data.txt` and networ
 
 ## Tests
 
-135 offline tests (`pytest`), most of them hand-calculated cases; the workflow in
+149 offline tests (`pytest`), most of them hand-calculated cases; the workflow in
 `.github/workflows/ci.yml` runs them with the pinned requirements and regenerates this file to compare.
 Mutation testing (`mutation/run_mutants.py`): a control mutant that must be caught runs first; then
 62 deliberate bugs were injected one at a time. First run: 58

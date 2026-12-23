@@ -13,7 +13,8 @@ CLASS_LABEL = {"seal": "seal coat / surface treatment", "thin_overlay": "thin ov
                "thick_overlay": "thick overlay (75 mm or more) or reconstruction"}
 LEVEL_LABEL = {"preventive": "preventive (thin overlay)", "minor_rehab": "minor rehabilitation (resurfacing)",
                "major_rehab": "major rehabilitation (thick overlay / reconstruction)"}
-STRATEGY_LABEL = {"do_nothing": "do nothing", "mip": "MIP (HiGHS)", "worst_first": "worst-first rule",
+STRATEGY_LABEL = {"do_nothing": "do nothing", "mip": "MIP (HiGHS)", "benefit_cost": "benefit-cost ranking",
+                  "worst_first": "worst-first rule",
                   "fixed_cycle": "fixed-cycle rule"}
 GRADES = ["excellent", "good", "average", "poor", "failed"]
 
@@ -108,6 +109,48 @@ def verdict_sentence_zh(res: dict) -> str:
     return "\n".join(out)
 
 
+def _all_cutoffs(res: dict, ind: str) -> list[tuple[float, dict]]:
+    det = res["deterioration"]
+    rows = [(det["settings"]["cutoff_year"], det[ind]["grouped_forward"]["all"])]
+    return sorted(rows + [(b["cutoff_year"], b) for b in det[ind]["other_cutoffs"]], key=lambda r: r[0])
+
+
+def cutoff_table(res: dict) -> str:
+    header = ["indicator", "time cut", "test pairs", "best baseline", "its MAE", "boosting MAE",
+              "boosting minus baseline (interval)", "verdict"]
+    rows = []
+    for ind in INDICATOR_LABEL:
+        spec = INDICATOR_SPEC[ind]
+        for year, b in _all_cutoffs(res, ind):
+            g = b["gbm_minus_best_baseline_mae"]
+            rows.append([INDICATOR_LABEL[ind], fmt(year, "d"), fmt(b["n_pairs"], ",d"), METHOD_LABEL[b["best_baseline"]],
+                         fmt(b["methods"][b["best_baseline"]]["mae"], spec), fmt(b["methods"]["gbm"]["mae"], spec),
+                         f"{fmt(g['diff'], '+' + spec)} ({fmt(g['lo'], '+' + spec)} to {fmt(g['hi'], '+' + spec)})",
+                         _verdict(b)])
+    return _table(header, rows)
+
+
+def _cutoff_groups(res: dict, ind: str) -> list[tuple[str, str]]:
+    """[(verdict, "1998, 2000"), ...] for one indicator."""
+    groups: dict[str, list[str]] = {}
+    for year, b in _all_cutoffs(res, ind):
+        groups.setdefault(_verdict(b), []).append(fmt(year, "d"))
+    return [(v, ", ".join(years)) for v, years in groups.items()]
+
+
+def cutoff_sentence(res: dict) -> str:
+    name = {"iri": "IRI", "rut": "rut depth", "crack": "cracking"}
+    return "; ".join(f"{name[ind]}: " + ", ".join(f"{v} at {years}" for v, years in _cutoff_groups(res, ind))
+                     for ind in INDICATOR_LABEL)
+
+
+def cutoff_sentence_zh(res: dict) -> str:
+    name = {"iri": "IRI", "rut": "车辙", "crack": "裂缝"}
+    word = {"boosting is better": "梯度提升更优", "boosting is worse": "梯度提升更差", "no detectable difference": "无显著差异"}
+    return "；".join(f"{name[ind]}：" + "，".join(f"{years.replace(', ', '、')} 年{word[v]}"
+                                               for v, years in _cutoff_groups(res, ind)) for ind in INDICATOR_LABEL)
+
+
 def leaky_table(res: dict) -> str:
     det = res["deterioration"]["iri"]
     header = ["how the IRI pairs are split", "best baseline MAE", "boosting MAE", "boosting vs baseline"]
@@ -181,12 +224,13 @@ def plan_table(res: dict) -> str:
 
 
 def sweep_table(res: dict) -> str:
-    header = ["annual budget (% of resurfacing everything)", "MIP: IRI-years saved", "worst-first", "fixed-cycle",
+    header = ["annual budget (% of resurfacing everything)", "MIP: IRI-years saved", "benefit-cost ranking", "worst-first", "fixed-cycle",
               "MIP / worst-first", "MIP: mean IRI after (m/km)", "worst-first: mean IRI after"]
     rows = []
     for s in res["optimisation"]["sweep"]:
         ratio = "n/a" if s["benefit_ratio_vs_worst_first"] is None else fmt(s["benefit_ratio_vs_worst_first"], ".2f")
         rows.append([fmt(s["budget_share"], "pct1"), fmt(s["mip"]["iri_years_saved"], ".1f"),
+                     fmt(s["benefit_cost"]["iri_years_saved"], ".1f"),
                      fmt(s["worst_first"]["iri_years_saved"], ".1f"), fmt(s["fixed_cycle"]["iri_years_saved"], ".1f"),
                      ratio, fmt(s["mip"]["mean_iri_final"], ".3f"), fmt(s["worst_first"]["mean_iri_final"], ".3f")])
     return _table(header, rows)
@@ -243,7 +287,8 @@ TABLES = {
     "forecast_grouped": forecast_table("grouped"),
     "verdicts": verdict_table,
     "verdict_sentences": verdict_sentence,
-    "verdict_sentences_zh": verdict_sentence_zh,
+    "verdict_sentences_zh": verdict_sentence_zh, "cutoffs": cutoff_table, "cutoff_sentence": cutoff_sentence,
+    "cutoff_sentence_zh": cutoff_sentence_zh,
     "leaky": leaky_table,
     "treatment_iri": treatment_table("iri"),
     "treatment_rut": treatment_table("rut"),
