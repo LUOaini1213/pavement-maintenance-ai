@@ -65,6 +65,10 @@ mixed-integer model (HiGHS), sections per year:
   IRI-years saved against doing nothing: {{optimisation:base.mip.iri_years_saved|.1f}} with this programme,
   {{optimisation:base.worst_first.iri_years_saved|.1f}} with worst-first
   ({{optimisation:base.mip_vs_worst_first.benefit_ratio|.2f}} times as much).
+- 按「单位费用节省的 IRI·年」排序的简单规则可达 {{optimisation:base.benefit_cost.iri_years_saved|.1f}}（为本方案的
+  {{optimisation:base.benefit_cost_share_of_mip|pct1}} %），不需要求解器。
+  A simple ranking by IRI-years saved per dollar reaches {{optimisation:base.benefit_cost.iri_years_saved|.1f}}
+  ({{optimisation:base.benefit_cost_share_of_mip|pct1}} % of this programme's figure) without a solver.
 - 薄层罩面仅用于 PCI、RQI 不低于 {{china:preventive_windows_expressway.thin_overlay.rqi_min|.0f}} 且 RDI 不低于
   {{china:preventive_windows_expressway.thin_overlay.rdi_min|.0f}} 的路段（{{china:standards.preventive}} 表
   {{china:preventive_windows_expressway.thin_overlay.table}}，高速公路）。

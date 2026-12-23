@@ -8,8 +8,8 @@ from __future__ import annotations
 
 LANE_MILE_KM = 1.609344
 
-VALIDATION = {"folds": 5, "cutoff_year": 2000.0, "n_boot": 1000, "level": 0.95, "min_horizon": 0.5,
-              "max_horizon": 5.0, "seed": 0}
+VALIDATION = {"folds": 5, "cutoff_year": 2000.0, "other_cutoff_years": [1998.0, 2003.0, 2006.0], "n_boot": 1000, "level": 0.95,
+              "min_horizon": 0.5, "max_horizon": 5.0, "seed": 0}
 
 # ---- unit costs, thousand USD per lane-mile, as printed in the sources --------------------------------------
 COSTS = {

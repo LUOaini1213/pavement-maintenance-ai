@@ -69,6 +69,15 @@ def test_grade_shares_sum_to_one_and_keep_order():
     assert china.GRADE_ZH["excellent"] == "优" and china.GRADE_ZH["failed"] == "差"
 
 
+def test_pci_of_a_motorway_is_excellent_from_92():
+    # JTG 5210-2018, Table 4.0.2, note 1
+    lim = china.PCI_GRADE_LIMITS_EXPRESSWAY
+    assert [china.grade(v, lim) for v in (92.0, 91.9, 80.0, 79.9, 70.0, 60.0, 59.9)] == [
+        "excellent", "good", "good", "average", "average", "poor", "failed"]
+    assert china.grade(91.9) == "excellent"                        # RQI and RDI keep 90
+    assert china.grade_shares([95, 91], lim) == {"excellent": 0.5, "good": 0.5, "average": 0, "poor": 0, "failed": 0}
+
+
 def test_preventive_windows_are_the_published_ones():
     w = china.PREVENTIVE_WINDOWS_EXPRESSWAY
     assert w["thin_overlay"] == {"table": "5.3.2", "pci_min": 85.0, "rqi_min": 85.0, "rdi_min": 80.0}

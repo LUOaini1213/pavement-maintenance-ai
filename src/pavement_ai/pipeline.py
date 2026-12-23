@@ -12,7 +12,7 @@ from . import data as D
 from . import deterioration as A
 from . import treatment as T
 from .models import BoostedIncrement, GlobalRate, feature_frame
-from .optimize import Section, Treatment, evaluate_plan, greedy_rule, plan_benefit, solve_mip
+from .optimize import Section, Treatment, benefit_cost_rule, evaluate_plan, greedy_rule, plan_benefit, solve_mip
 
 REPO = Path(__file__).resolve().parents[2]
 RESULTS = REPO / "results"
@@ -78,6 +78,12 @@ def deterioration(data: dict, log=print) -> tuple[dict, dict]:
         log(f"{ind} grouped done")
         res["grouped_forward"] = A.evaluate(pairs, ind, v["folds"], v["cutoff_year"], v["n_boot"], v["seed"])
         log(f"{ind} grouped_forward done")
+        res["other_cutoffs"] = []
+        for year in v["other_cutoff_years"]:
+            b = A.evaluate(pairs, ind, v["folds"], year, v["n_boot"], v["seed"])["all"]
+            res["other_cutoffs"].append({"cutoff_year": year, **{k: b[k] for k in (
+                "n_pairs", "n_sites", "methods", "best_baseline", "gbm_minus_best_baseline_mae", "gbm_mae_change_pct")}})
+        log(f"{ind} other cutoffs done")
         if ind == "iri":
             res["leaky_random_pairs"] = A.evaluate(pairs, ind, v["folds"], None, v["n_boot"], v["seed"], leaky=True)
             log(f"{ind} leaky done")
@@ -113,6 +119,7 @@ def china_view(data: dict) -> dict:
         "rqi_coefficients": china.RQI_COEFFICIENTS,
         "rdi_parameters": {"a0": china.RDI_A0, "a1": china.RDI_A1, "rda_mm": china.RDI_RDA, "rdb_mm": china.RDI_RDB},
         "grade_limits": {name: lim for lim, name in china.GRADE_LIMITS},
+        "pci_excellent_expressway": china.PCI_EXCELLENT_EXPRESSWAY,
         "grade_names_zh": china.GRADE_ZH,
         "preventive_windows_expressway": china.PREVENTIVE_WINDOWS_EXPRESSWAY,
         "iri_at_rqi_expressway": limits,
@@ -204,7 +211,7 @@ def build_network(data: dict, pairs: pd.DataFrame, rate_model: str) -> tuple[lis
             "mean_iri": float(np.mean([s.iri0 for s in sections])), "max_iri": float(max(s.iri0 for s in sections)),
             "share_iri_above_1p5": float(np.mean([s.iri0 > 1.5 for s in sections])),
             "median_cracking_pct": float(latest["crack_last"].median()), "median_rut_mm": float(latest["rut_last"].median()),
-            "rqi_grade_shares": china.grade_shares(rqi), "pci_grade_shares": china.grade_shares(pci),
+            "rqi_grade_shares": china.grade_shares(rqi), "pci_grade_shares": china.grade_shares(pci, china.PCI_GRADE_LIMITS_EXPRESSWAY),
             "rdi_grade_shares": china.grade_shares(rdi),
             "share_eligible_preventive": float(np.mean(["preventive" in e for e in elig])),
             "share_eligible_minor_rehab": float(np.mean(["minor_rehab" in e for e in elig])),
@@ -228,7 +235,8 @@ def rule_plans(sections: list[Section], treatments: list[Treatment], budgets: li
     worst = greedy_rule(sections, treatments, budgets, "worst", by_condition)["plan"]
     cycle = greedy_rule(sections, treatments, budgets, "oldest", lambda s, cur, age: 0,
                         eligible=lambda s, cur, age: age >= o["fixed_cycle_years"])["plan"]
-    return {"worst_first": worst, "fixed_cycle": cycle}
+    return {"worst_first": worst, "fixed_cycle": cycle,
+            "benefit_cost": benefit_cost_rule(sections, treatments, budgets)["plan"]}
 
 
 def compare(sections: list[Section], treatments: list[Treatment], annual_budget: float) -> dict:
@@ -245,6 +253,7 @@ def compare(sections: list[Section], treatments: list[Treatment], annual_budget:
         out[name] = ev
     out["mip"].update({"status": mip["status"], "mip_gap": mip["mip_gap"], "dual_bound": mip["dual_bound"],
                        "binary_variables": mip["n_vars"], "constraints": mip["n_rows"]})
+    out["benefit_cost_share_of_mip"] = out["benefit_cost"]["iri_years_saved"] / out["mip"]["iri_years_saved"]
     for rule in ("worst_first", "fixed_cycle"):
         base = out[rule]["iri_years_saved"]
         out[f"mip_vs_{rule}"] = {
@@ -298,7 +307,7 @@ def optimisation(data: dict, pairs: pd.DataFrame, det: dict, effects: dict) -> d
                             "mean_iri_horizon": s[k]["mean_iri_horizon"], "total_spend": s[k]["total_spend"],
                             "treated_sections": s[k]["treated_sections"],
                             "share_iri_le_1p5_final": s[k]["share_iri_le_1p5_final"]}
-                        for k in ("mip", "worst_first", "fixed_cycle")},
+                        for k in ("mip", "benefit_cost", "worst_first", "fixed_cycle")},
                      "benefit_ratio_vs_worst_first": s["mip_vs_worst_first"]["benefit_ratio"]} for s in sweep]
     match = budget_to_match(out["sweep"], "worst_first", out["base"]["mip"]["iri_years_saved"])
     out["worst_first_budget_share_to_match_mip_base"] = match

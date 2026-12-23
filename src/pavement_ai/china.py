@@ -20,6 +20,9 @@ RDI_A0, RDI_A1, RDI_RDA, RDI_RDB = 1.0, 3.0, 10.0, 40.0
 PCI_A0_ASPHALT, PCI_A1_ASPHALT = 15.00, 0.412
 # JTG 5210-2018, Table 4.0.2: lower limits of the grades for RQI and RDI of asphalt pavements.
 GRADE_LIMITS = [(90.0, "excellent"), (80.0, "good"), (70.0, "average"), (60.0, "poor")]
+# Same table, note 1: for the PCI of motorways "excellent" starts at 92; the other limits are unchanged.
+PCI_EXCELLENT_EXPRESSWAY = 92.0
+PCI_GRADE_LIMITS_EXPRESSWAY = [(PCI_EXCELLENT_EXPRESSWAY, "excellent")] + GRADE_LIMITS[1:]
 GRADE_ZH = {"excellent": "优", "good": "良", "average": "中", "poor": "次", "failed": "差"}
 # JTG/T 5142-01-2021: condition a pavement should still have for a preventive treatment, expressways.
 PREVENTIVE_WINDOWS_EXPRESSWAY = {
@@ -81,18 +84,18 @@ def dr_for_pci(target_pci: float) -> float:
     return ((100.0 - target_pci) / PCI_A0_ASPHALT) ** (1.0 / PCI_A1_ASPHALT)
 
 
-def grade(index: float) -> str:
-    for limit, name in GRADE_LIMITS:
+def grade(index: float, limits=GRADE_LIMITS) -> str:
+    for limit, name in limits:
         if index >= limit:
             return name
     return "failed"
 
 
-def grade_shares(values) -> dict:
+def grade_shares(values, limits=GRADE_LIMITS) -> dict:
     """Share of values in each grade, keys in the order excellent ... failed."""
     names = [n for _, n in GRADE_LIMITS] + ["failed"]
     counts = {n: 0 for n in names}
     for v in values:
-        counts[grade(float(v))] += 1
+        counts[grade(float(v), limits)] += 1
     total = max(1, sum(counts.values()))
     return {n: counts[n] / total for n in names}

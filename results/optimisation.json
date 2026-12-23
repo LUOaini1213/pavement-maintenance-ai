@@ -361,6 +361,71 @@
     1.4741522011453112
    ]
   },
+  "benefit_cost": {
+   "mean_iri_by_year": [
+    1.0926640974725237,
+    1.0909916704140248,
+    1.0939987874439787,
+    1.0996832616028136,
+    1.1068443072088336
+   ],
+   "mean_iri_horizon": 1.0968364248284348,
+   "mean_iri_final": 1.1068443072088336,
+   "spend_by_year": [
+    2993.051827328402,
+    3020.123727431798,
+    3014.330062435377,
+    3008.536397438956,
+    3014.3300624353774
+   ],
+   "total_spend": 15050.372077069911,
+   "treated_sections": 93,
+   "treatments": {
+    "preventive": 69,
+    "minor_rehab": 16,
+    "major_rehab": 8
+   },
+   "treatments_by_year": [
+    {
+     "preventive": 25,
+     "minor_rehab": 4,
+     "major_rehab": 0
+    },
+    {
+     "preventive": 17,
+     "minor_rehab": 4,
+     "major_rehab": 1
+    },
+    {
+     "preventive": 11,
+     "minor_rehab": 3,
+     "major_rehab": 2
+    },
+    {
+     "preventive": 5,
+     "minor_rehab": 2,
+     "major_rehab": 3
+    },
+    {
+     "preventive": 11,
+     "minor_rehab": 3,
+     "major_rehab": 2
+    }
+   ],
+   "share_rqi_ge_90_final": 0.9735234215885947,
+   "share_iri_le_1p5_final": 0.8594704684317719,
+   "max_iri_final": 2.7700836236933792,
+   "iri_years_saved": 237.4307547465409,
+   "total_spend_million": 15.05037207706991,
+   "spend_by_year_million": [
+    2.993051827328402,
+    3.0201237274317982,
+    3.014330062435377,
+    3.0085363974389563,
+    3.0143300624353775
+   ]
+  },
+  "benefit_cost_share_of_mip": 0.9985104009606675,
   "mip_vs_worst_first": {
    "benefit_ratio": 1.8310236051150783,
    "extra_iri_years_saved": 107.92046225537607,
@@ -383,6 +448,14 @@
     "iri_years_saved": 76.11684106938895,
     "mean_iri_final": 1.1931971888065152,
     "mean_iri_horizon": 1.1625447399718776,
+    "total_spend": 2266.4675793366737,
+    "treated_sections": 22,
+    "share_iri_le_1p5_final": 0.8167006109979633
+   },
+   "benefit_cost": {
+    "iri_years_saved": 75.88688449540312,
+    "mean_iri_final": 1.1932466842564675,
+    "mean_iri_horizon": 1.1626384086374526,
     "total_spend": 2266.4675793366737,
     "treated_sections": 22,
     "share_iri_le_1p5_final": 0.8167006109979633
@@ -416,6 +489,14 @@
     "treated_sections": 48,
     "share_iri_le_1p5_final": 0.8329938900203666
    },
+   "benefit_cost": {
+    "iri_years_saved": 125.76331365113938,
+    "mean_iri_final": 1.1675991425178787,
+    "mean_iri_horizon": 1.142322144215564,
+    "total_spend": 4793.079664757814,
+    "treated_sections": 47,
+    "share_iri_le_1p5_final": 0.8329938900203666
+   },
    "worst_first": {
     "iri_years_saved": 59.4828545964151,
     "mean_iri_final": 1.2010960186577035,
@@ -444,6 +525,14 @@
     "total_spend": 10008.44070627535,
     "treated_sections": 71,
     "share_iri_le_1p5_final": 0.8513238289205702
+   },
+   "benefit_cost": {
+    "iri_years_saved": 188.6464082573552,
+    "mean_iri_final": 1.1340912213714305,
+    "mean_iri_horizon": 1.1167078490602824,
+    "total_spend": 9840.804700548795,
+    "treated_sections": 75,
+    "share_iri_le_1p5_final": 0.8492871690427699
    },
    "worst_first": {
     "iri_years_saved": 110.12460897814118,
@@ -474,6 +563,14 @@
     "treated_sections": 85,
     "share_iri_le_1p5_final": 0.8615071283095723
    },
+   "benefit_cost": {
+    "iri_years_saved": 237.4307547465409,
+    "mean_iri_final": 1.1068443072088336,
+    "mean_iri_horizon": 1.0968364248284348,
+    "total_spend": 15050.372077069911,
+    "treated_sections": 93,
+    "share_iri_le_1p5_final": 0.8594704684317719
+   },
    "worst_first": {
     "iri_years_saved": 129.86449673764858,
     "mean_iri_final": 1.1523974605968101,
@@ -501,6 +598,14 @@
     "mean_iri_horizon": 1.0657888442169958,
     "total_spend": 25111.060158673343,
     "treated_sections": 113,
+    "share_iri_le_1p5_final": 0.8839103869653768
+   },
+   "benefit_cost": {
+    "iri_years_saved": 312.94144931360626,
+    "mean_iri_final": 1.064834553335587,
+    "mean_iri_horizon": 1.0660785044345187,
+    "total_spend": 25164.909428935014,
+    "treated_sections": 115,
     "share_iri_le_1p5_final": 0.8839103869653768
    },
    "worst_first": {
@@ -532,6 +637,14 @@
     "treated_sections": 139,
     "share_iri_le_1p5_final": 0.924643584521385
    },
+   "benefit_cost": {
+    "iri_years_saved": 400.9567705126898,
+    "mean_iri_final": 1.0180368927550973,
+    "mean_iri_horizon": 1.0302270497709405,
+    "total_spend": 40357.84642686707,
+    "treated_sections": 143,
+    "share_iri_le_1p5_final": 0.9226069246435845
+   },
    "worst_first": {
     "iri_years_saved": 297.5436716154213,
     "mean_iri_final": 1.0596746734145122,
@@ -560,6 +673,14 @@
     "total_spend": 60617.30121092813,
     "treated_sections": 181,
     "share_iri_le_1p5_final": 0.9755600814663951
+   },
+   "benefit_cost": {
+    "iri_years_saved": 494.09509614765557,
+    "mean_iri_final": 0.9677419881508554,
+    "mean_iri_horizon": 0.9922888315896916,
+    "total_spend": 60569.24560566288,
+    "treated_sections": 185,
+    "share_iri_le_1p5_final": 0.9735234215885947
    },
    "worst_first": {
     "iri_years_saved": 404.06836958456796,

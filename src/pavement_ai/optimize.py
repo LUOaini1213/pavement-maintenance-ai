@@ -160,6 +160,20 @@ def greedy_rule(sections: list[Section], treatments: list[Treatment], budgets: l
     return {"plan": plan}
 
 
+def benefit_cost_rule(sections: list[Section], treatments: list[Treatment], budgets: list[float]) -> dict:
+    """Year-by-year ranking of the allowed options by IRI-years saved per unit of cost, until the year's money is
+    gone (an option that does not fit is skipped). It uses the same effect model as the MIP but no solver."""
+    opts = sorted((o for o in options(sections, treatments, len(budgets)) if o["benefit"] > 0.0),
+                  key=lambda o: (o["t"], -o["benefit"] / o["cost"], o["i"], o["k"]))
+    left = list(budgets)
+    plan: dict[int, tuple[int, int]] = {}
+    for o in opts:
+        if o["i"] not in plan and o["cost"] <= left[o["t"] - 1] + 1e-9:
+            plan[o["i"]] = (o["t"], o["k"])
+            left[o["t"] - 1] -= o["cost"]
+    return {"plan": plan}
+
+
 def evaluate_plan(sections: list[Section], treatments: list[Treatment], plan: dict, horizon: int) -> dict:
     """Network indicators of a plan: IRI by year, spend by year, treatments by type, RQI grade shares at the end."""
     traj = np.stack([trajectory(sec, horizon, *(plan[i][0], treatments[plan[i][1]]) if i in plan else (None, None))

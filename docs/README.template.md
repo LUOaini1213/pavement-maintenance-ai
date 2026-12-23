@@ -10,10 +10,14 @@ those files and a test checks that.
 **What it found, in short**
 
 {{table:verdict_sentences}}
-- Splitting the same IRI pairs at random instead of by site puts boosting's MAE
+- The cracking win needs the absolute-error loss, which was added after a squared-error run; with squared error the
+  MAE is {{deterioration:crack.grouped_forward.all.methods.gbm_l2.mae|.2f}}, above the baseline's. The time cut is a
+  choice too: {{table:cutoff_sentence}}.
+- Splitting the IRI pairs at random puts boosting's MAE
   {{deterioration:iri.leaky_random_pairs.all.gbm_mae_change_pct|+.1f}} % from the best baseline's (negative means
-  lower error); with sites kept apart and the test period after the training period the figure is
-  {{deterioration:iri.grouped_forward.all.gbm_mae_change_pct|+.1f}} %. The first number is a leak, not skill.
+  lower error). Keeping whole sites apart on the same pairs leaves
+  {{deterioration:iri.grouped.all.gbm_mae_change_pct|+.1f}} %, so most of the first figure is leakage; testing forward
+  in time as well gives {{deterioration:iri.grouped_forward.all.gbm_mae_change_pct|+.1f}} %.
 - Recorded treatments: a thin overlay lowered IRI by
   {{treatment_effects:iri.classes.thin_overlay.drop_mean|.2f}} m/km on average, a thick one by
   {{treatment_effects:iri.classes.thick_overlay.drop_mean|.2f}} m/km, a seal coat by
@@ -22,7 +26,12 @@ those files and a test checks that.
   annual budget of {{inputs:optimisation.base_budget_share|pct0}} % of the cost of resurfacing everything: the MIP
   saves {{optimisation:base.mip.iri_years_saved|.1f}} IRI-years against doing nothing, the worst-first rule
   {{optimisation:base.worst_first.iri_years_saved|.1f}} with the same money
-  ({{optimisation:base.mip_vs_worst_first.benefit_ratio|.2f}} times as much).
+  ({{optimisation:base.mip_vs_worst_first.benefit_ratio|.2f}} times as much). That gain does not need a solver: ranking
+  options by IRI-years saved per dollar saves {{optimisation:base.benefit_cost.iri_years_saved|.1f}},
+  {{optimisation:base.benefit_cost_share_of_mip|pct1}} % of the MIP's figure.
+- Main limits: North American research sections, each counted as one lane-km; U.S. unit costs from two dollar years;
+  budget levels and rule triggers are assumptions; every plan is scored by the same effect model that the MIP
+  optimises, not by observed outcomes.
 
 ## 中文摘要
 
@@ -36,6 +45,8 @@ those files and a test checks that.
 - 性能预测（按站点分组留出，并且训练期在前、测试期在后）：对比末次值、本路段线性/指数外推、
   路网中位速率、马尔可夫链与梯度提升。结论如实记录：
 {{table:verdict_sentences_zh}}
+  - 裂缝的优势依赖绝对误差损失（在平方误差版本之后加入）；平方误差版本 MAE 为
+    {{deterioration:crack.grouped_forward.all.methods.gbm_l2.mae|.2f}}，高于基线。换用其他时间分界：{{table:cutoff_sentence_zh}}。
 - 养护效果（养护前后实测对比，存在选择偏差）：薄层罩面平均降低 IRI
   {{treatment_effects:iri.classes.thin_overlay.drop_mean|.2f}} m/km，厚罩面
   {{treatment_effects:iri.classes.thick_overlay.drop_mean|.2f}} m/km，封层类
@@ -44,7 +55,9 @@ those files and a test checks that.
   （HiGHS 求解，{{optimisation:base.mip.binary_variables|,d}} 个二元变量）。同等预算下节省的「IRI·年」为
   {{optimisation:base.mip.iri_years_saved|.1f}}，「最差优先」规则为
   {{optimisation:base.worst_first.iri_years_saved|.1f}}，前者是后者的
-  {{optimisation:base.mip_vs_worst_first.benefit_ratio|.2f}} 倍。
+  {{optimisation:base.mip_vs_worst_first.benefit_ratio|.2f}} 倍。但按「单位费用节省的 IRI·年」排序、不用求解器也能达到
+  {{optimisation:base.benefit_cost.iri_years_saved|.1f}}（为规划解的 {{optimisation:base.benefit_cost_share_of_mip|pct1}} %），
+  增益主要来自按效益费用比选择，而非整数规划本身。各方案均用同一效果模型打分，未与实际结果对照。
 - 中国标准视角：按 {{china:standards.assessment}} 式 {{china:clauses.rqi}} 把 IRI 换算为 RQI、按式
   {{china:clauses.rdi}} 把车辙换算为 RDI，并按表 {{china:clauses.grades}} 分级；薄层罩面适用条件取自
   {{china:standards.preventive}} 表 {{china:preventive_windows_expressway.thin_overlay.table}}。系数与条款均核对自交通运输部官网文本，
@@ -108,6 +121,10 @@ Boosting against the best baseline, by horizon:
 
 {{table:verdicts}}
 
+The same comparison with the time cut in other years (site-grouped and forward in time, all horizons):
+
+{{table:cutoffs}}
+
 What a leaky split would have shown for IRI:
 
 {{table:leaky}}
@@ -160,7 +177,9 @@ The worst-first rule ranks sections by current IRI and resurfaces those at or ab
 {{inputs:optimisation.worst_first.trigger_iri|.1f}} m/km (thick overlay at or above
 {{inputs:optimisation.worst_first.major_iri|.1f}} m/km or where resurfacing is not allowed) until the year's money
 is gone. The fixed-cycle rule gives a thin overlay to every surface that is
-{{inputs:optimisation.fixed_cycle_years|.0f}} years old, oldest first.
+{{inputs:optimisation.fixed_cycle_years|.0f}} years old, oldest first. The benefit-cost ranking takes, year by year, the
+allowed options in order of IRI-years saved per dollar until the money is gone; it uses the same effect model as the
+MIP, so it shows how much of the MIP's gain comes from the solver.
 
 Annual budget {{optimisation:base.annual_budget_million|.2f}} million USD
 ({{inputs:optimisation.base_budget_share|pct0}} % of the {{optimisation:resurfacing_whole_network_million|.1f}}
@@ -200,7 +219,8 @@ retrieved {{china:sources.jtg_5210_2018.retrieved}}):
   {{china:rdi_parameters.rdb_mm|.0f}} mm (RD is the rut depth).
 - Clause {{china:clauses.pci}}: {{china:formulas.pci}}, with a0 = {{china:pci_parameters_asphalt.a0|.2f}} and a1 =
   {{china:pci_parameters_asphalt.a1|.3f}} for asphalt, DR being the distress ratio in %.
-- Table {{china:clauses.grades}}: excellent from {{china:grade_limits.excellent|.0f}}, good from
+- Table {{china:clauses.grades}}: excellent from {{china:grade_limits.excellent|.0f}} (for the PCI of a motorway from
+  {{china:pci_excellent_expressway|.0f}}, note to the table), good from
   {{china:grade_limits.good|.0f}}, average from {{china:grade_limits.average|.0f}}, poor from
   {{china:grade_limits.poor|.0f}}, failed below.
 
